@@ -5,7 +5,8 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"encoding/hex"
-	"github.com/btcsuite/btcd/btcec"
+	"github.com/btcsuite/btcd/btcec/v2"
+	btcecdsa "github.com/btcsuite/btcd/btcec/v2/ecdsa"
 	"github.com/umbracle/ethgo"
 	"math/big"
 )
@@ -28,7 +29,8 @@ func PubKeyToAddress(pub *ecdsa.PublicKey) ethgo.Address {
 // Sign produces a compact signature of the data in hash with the given
 // private key on the secp256k1 curve.
 func Sign(priv *ecdsa.PrivateKey, hash []byte) ([]byte, error) {
-	sig, err := btcec.SignCompact(S256, (*btcec.PrivateKey)(priv), hash, false)
+	sk, _ := btcec.PrivKeyFromBytes(priv.D.Bytes())
+	sig, err := btcecdsa.SignCompact(sk, hash, false)
 	if err != nil {
 		return nil, err
 	}
@@ -47,23 +49,23 @@ func SKFromHex(skHex string) (ret *ecdsa.PrivateKey, err error) {
 		return
 	}
 
-	sk, _ := btcec.PrivKeyFromBytes(S256, skBytes)
-	ret = (*ecdsa.PrivateKey)(sk)
+	sk, _ := btcec.PrivKeyFromBytes(skBytes)
+	ret = sk.ToECDSA()
 	return
 }
 
 func SKFromInt(skInt *big.Int) (ret *ecdsa.PrivateKey, err error) {
-	sk, _ := btcec.PrivKeyFromBytes(S256, skInt.Bytes())
-	ret = (*ecdsa.PrivateKey)(sk)
+	sk, _ := btcec.PrivKeyFromBytes(skInt.Bytes())
+	ret = sk.ToECDSA()
 	return
 }
 
 func RandSK() (ret *ecdsa.PrivateKey, err error) {
 	var sk *btcec.PrivateKey
-	if sk, err = btcec.NewPrivateKey(S256); err != nil {
+	if sk, err = btcec.NewPrivateKey(); err != nil {
 		return
 	}
-	return SKFromInt(sk.D)
+	return sk.ToECDSA(), nil
 }
 
 //     function toEthSignedMessageHash(bytes32 hash) internal pure returns (bytes32 message) {
